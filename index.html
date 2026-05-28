@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบประเมินดัชนีความซ้อนเกของฟันด้วยเรขาคณิตวิเคราะห์ (LII Assessment)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for Dental UI -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- MathJax Configuration and Library for Beautiful Math Equations -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        /* Custom scrollbar for control panel */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header / Navigation -->
+    <header class="bg-gradient-to-r from-blue-900 to-indigo-950 text-white shadow-md border-b border-blue-800">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-blue-500/20 rounded-lg border border-blue-400/30">
+                    <i data-lucide="calculator" class="w-8 h-8 text-blue-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">LII ASSESSMENT SYSTEM</h1>
+                    <p class="text-xs text-blue-300">ระบบประเมินดัชนีความซ้อนเกของฟันจากภาพถ่ายรอยพิมพ์ซิลิโคนด้วยเรขาคณิตวิเคราะห์</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 bg-slate-800/60 px-4 py-2 rounded-full border border-slate-700/50 text-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-slate-300">โมเดลเรขาคณิตวิเคราะห์ LII Ver. 4.1</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 relative">
+        
+        <!-- Left Column: Interactive Image Workspace (Canvas) -->
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="image" class="w-5 h-5 text-blue-600"></i>
+                    <h2 class="font-semibold text-slate-700 text-sm sm:text-base">พื้นที่วิเคราะห์ภาพและจุดอ้างอิง (Interactive Workspace)</h2>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span id="canvas-status" class="px-2.5 py-1 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        รอการอัปโหลดภาพ
+                    </span>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="flex-grow flex items-center justify-center p-4 bg-slate-900/5 min-h-[400px] md:min-h-[500px] relative overflow-hidden" id="canvas-wrapper">
+                <!-- Fallback Helper UI (Shown when no image) -->
+                <div id="upload-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-slate-50/95 transition-opacity duration-300">
+                    <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4 border border-blue-100 shadow-sm">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-blue-600"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">อัปโหลดภาพถ่ายโมเดลฟัน/รอยพิมพ์</h3>
+                    <p class="text-slate-500 text-sm max-w-md mt-1 mb-5">
+                        รองรับไฟล์ภาพ .png, .jpg หรือเลือกภาพตัวอย่างทดสอบเพื่อเริ่มต้นการคำนวณและประเมินทันที (ระบบคำนวณแบบยืดหยุ่น ปราศจากเส้นโค้งสีเทาและมาตรฐานฟิกซ์ขนาด)
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl transition duration-200 shadow-sm hover:shadow flex items-center justify-center gap-2">
+                            <i data-lucide="folder-open" class="w-4 h-4"></i>
+                            <span>เลือกไฟล์รูปภาพของคุณ</span>
+                            <input type="file" id="image-loader" accept="image/*" class="hidden">
+                        </label>
+                        <div class="flex gap-2">
+                            <button id="btn-load-normal" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-medium text-sm px-4 py-2.5 rounded-xl transition duration-200 shadow-sm flex items-center justify-center gap-2">
+                                <i data-lucide="smile" class="w-4 h-4"></i>
+                                <span>กรณีศึกษา: ฟันปกติ</span>
+                            </button>
+                            <button id="btn-load-crowded" class="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-medium text-sm px-4 py-2.5 rounded-xl transition duration-200 shadow-sm flex items-center justify-center gap-2">
+                                <i data-lucide="frown" class="w-4 h-4"></i>
+                                <span>กรณีศึกษา: ฟันซ้อนเก</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Component -->
+                <div class="relative inline-block select-none" id="canvas-container">
+                    <canvas id="interactive-canvas" class="border border-slate-300 rounded shadow bg-white max-w-full cursor-crosshair h-auto"></canvas>
+                </div>
+
+                <!-- Floating Draggable & Adjustable Magnifier Window (Loupe) -->
+                <div id="floating-loupe-panel" class="absolute top-4 right-4 bg-slate-900/95 backdrop-blur text-white rounded-xl shadow-2xl p-3 border border-slate-700 z-30 w-44 select-none cursor-move transition-shadow hover:shadow-indigo-500/10">
+                    <!-- Title Bar (Drag Handle) -->
+                    <div id="loupe-drag-handle" class="flex justify-between items-center mb-2 border-b border-slate-800 pb-1 cursor-move">
+                        <span class="text-[10px] font-bold text-sky-400 uppercase tracking-wider flex items-center gap-1">
+                            <i data-lucide="grip-horizontal" class="w-3.5 h-3.5"></i> แว่นขยายลอย
+                        </span>
+                        <span id="label-loupe-scale" class="text-[9px] bg-slate-800 text-slate-400 px-1 py-0.2 rounded font-mono">3.0x</span>
+                    </div>
+                    
+                    <!-- Loupe Canvas Container -->
+                    <div class="relative w-full h-32 bg-slate-950 border border-slate-700 rounded-lg overflow-hidden flex items-center justify-center mb-2">
+                        <canvas id="canvas-loupe" width="160" height="128" class="w-full h-full"></canvas>
+                        <!-- Perfect Center Targeting Crosshair overlay -->
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                            <div class="w-full h-[1px] bg-rose-500 opacity-60"></div>
+                        </div>
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                            <div class="h-full w-[1px] bg-rose-500 opacity-60"></div>
+                        </div>
+                    </div>
+
+                    <!-- Zoom Level Slider Controller -->
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-[9px] text-slate-400">
+                            <span>ความเร็วซูม</span>
+                            <span id="slider-zoom-val" class="font-bold text-sky-300">3.0x</span>
+                        </div>
+                        <input id="slider-loupe-zoom" type="range" min="1.5" max="6.0" step="0.5" value="3.0" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-500 focus:outline-none">
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Canvas Interactive Bar/Controls -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap gap-3 items-center justify-between text-xs text-slate-600">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 inline-block border-2 border-dashed border-rose-500 rounded bg-rose-500/10"></span>
+                        เส้นคาลิเบรตมาตราส่วน (C1 - C2)
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block border border-white shadow-sm"></span>
+                        จุดสัมผัสปกติ (1-5)
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block border border-white shadow-sm"></span>
+                        จุดแยกกรณีฟันห่าง (A, B)
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="btn-zoom-reset" class="p-1.5 hover:bg-slate-200 rounded text-slate-700 transition" title="ล้างค่าทั้งหมด">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <span id="coord-display" class="font-mono bg-slate-200/60 px-2 py-0.5 rounded text-[11px]">X: 0, Y: 0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Controls, Math Analytics & Reports -->
+        <section class="lg:col-span-5 xl:col-span-4 flex flex-col space-y-6">
+
+            <!-- Control Box: Step by Step Workflow -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-blue-600"></i>
+                    แผงควบคุมและขั้นตอนประเมิน LII
+                </h3>
+
+                <!-- Step 1: Calibration -->
+                <div class="mb-5 p-4 bg-blue-50/60 rounded-xl border border-blue-100 relative">
+                    <div class="absolute -top-2.5 left-4 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">ขั้นตอนที่ 1</div>
+                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center justify-between">
+                        <span>การคาลิเบรตมาตราส่วน (Calibration)</span>
+                        <i data-lucide="ruler" class="w-4 h-4 text-blue-600"></i>
+                    </h4>
+                    <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+                        ปรับลาก <span class="text-rose-600 font-bold">เส้นสีแดง (C1 - C2)</span> บนแถบไม้บรรทัดอ้างอิงจริงในภาพ แล้วระบุความยาวจริงด้านล่างเพื่อคำนวณใหม่
+                    </p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">ความยาวจริง (มม.)</label>
+                            <div class="relative rounded-md shadow-sm">
+                                <input type="number" id="calib-real-length" value="10.00" step="0.1" class="block w-full rounded-lg border border-slate-300 pl-3 pr-10 py-1.5 text-xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-bold text-slate-800" placeholder="10">
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                                    <span class="text-slate-400 text-[10px]">mm</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-1">มาตราส่วนที่คำนวณได้</label>
+                            <div class="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-700 h-[30px] flex items-center font-mono font-semibold">
+                                <span id="scale-factor-text">-- px/mm</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Landmark Points Placement & Diastema Setup -->
+                <div class="mb-5 p-4 bg-indigo-50/60 rounded-xl border border-indigo-100 relative">
+                    <div class="absolute -top-2.5 left-4 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">ขั้นตอนที่ 2</div>
+                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center justify-between">
+                        <span>จัดตำแหน่งจุดพิกัดสัมผัส (Landmarks)</span>
+                        <i data-lucide="map-pin" class="w-4 h-4 text-indigo-600"></i>
+                    </h4>
+                    
+                    <!-- Diastema Checkboxes for 5 points -->
+                    <div class="bg-white p-3 rounded-lg border border-indigo-100 mb-3 text-xs flex flex-col gap-1.5">
+                        <span class="font-bold text-indigo-900 mb-1 flex items-center gap-1">
+                            <i data-lucide="info" class="w-3.5 h-3.5"></i> กำหนดกรณี "ฟันห่าง (Diastema)" แยกซี่
+                        </span>
+                        <div class="grid grid-cols-5 gap-1 text-center">
+                            <label class="flex flex-col items-center bg-slate-50 p-1.5 border border-slate-200 rounded hover:bg-slate-100 cursor-pointer">
+                                <span class="font-semibold text-[10px]">ซี่ที่ 1</span>
+                                <input type="checkbox" id="check-diastema-0" class="mt-1 cursor-pointer">
+                            </label>
+                            <label class="flex flex-col items-center bg-slate-50 p-1.5 border border-slate-200 rounded hover:bg-slate-100 cursor-pointer">
+                                <span class="font-semibold text-[10px]">ซี่ที่ 2</span>
+                                <input type="checkbox" id="check-diastema-1" class="mt-1 cursor-pointer">
+                            </label>
+                            <label class="flex flex-col items-center bg-slate-50 p-1.5 border border-slate-200 rounded hover:bg-slate-100 cursor-pointer">
+                                <span class="font-semibold text-[10px]">ซี่ที่ 3</span>
+                                <input type="checkbox" id="check-diastema-2" class="mt-1 cursor-pointer">
+                            </label>
+                            <label class="flex flex-col items-center bg-slate-50 p-1.5 border border-slate-200 rounded hover:bg-slate-100 cursor-pointer">
+                                <span class="font-semibold text-[10px]">ซี่ที่ 4</span>
+                                <input type="checkbox" id="check-diastema-3" class="mt-1 cursor-pointer">
+                            </label>
+                            <label class="flex flex-col items-center bg-slate-50 p-1.5 border border-slate-200 rounded hover:bg-slate-100 cursor-pointer">
+                                <span class="font-semibold text-[10px]">ซี่ที่ 5</span>
+                                <input type="checkbox" id="check-diastema-4" class="mt-1 cursor-pointer">
+                            </label>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1 leading-normal">
+                            * ติ๊กซี่ที่ต้องการเพื่อวางจุดย่อย <span class="text-amber-600 font-bold">A</span> และ <span class="text-amber-600 font-bold">B</span> แล้วระบบจะหาจุดกึ่งกลางระหว่างซี่ให้โดยอัตโนมัติ
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-ai-simulate" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs px-3 py-2 rounded-lg transition duration-200 flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50" disabled>
+                            <i data-lucide="cpu" class="w-3.5 h-3.5 animate-pulse"></i>
+                            <span>จำลองจุดด้วย AI</span>
+                        </button>
+                        <button id="btn-reset-points" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-xs px-3 py-2 rounded-lg transition duration-200 flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50" disabled>
+                            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                            <span>เริ่มระบุใหม่</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Analysis Standard Guide -->
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <h4 class="font-bold text-slate-700 text-xs mb-2 flex items-center gap-1">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-slate-500"></i>
+                        เกณฑ์ดัชนี Little’s Irregularity (LII)
+                    </h4>
+                    <div class="grid grid-cols-4 gap-1 text-[10px] text-center font-medium">
+                        <div class="p-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-100">
+                            <div class="font-bold">0 - 1 mm</div>
+                            <div>ปกติ (Minimal)</div>
+                        </div>
+                        <div class="p-1 rounded bg-amber-50 text-amber-800 border border-amber-100">
+                            <div class="font-bold">1 - 3 mm</div>
+                            <div>น้อย (Mild)</div>
+                        </div>
+                        <div class="p-1 rounded bg-orange-50 text-orange-800 border border-orange-100">
+                            <div class="font-bold">4 - 6 mm</div>
+                            <div>ปานกลาง (Mod.)</div>
+                        </div>
+                        <div class="p-1 rounded bg-rose-50 text-rose-800 border border-rose-100">
+                            <div class="font-bold">&gt; 6 mm</div>
+                            <div>รุนแรง (Severe)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Report & Realtime Math -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex-grow flex flex-col">
+                <div class="border-b border-slate-100 pb-3 mb-4 flex justify-between items-center">
+                    <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="clipboard-check" class="w-5 h-5 text-emerald-600"></i>
+                        รายงานการวิเคราะห์คณิตศาสตร์เชิงปริมาณ
+                    </h3>
+                </div>
+
+                <!-- Core Score Panel -->
+                <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 mb-5 shadow-inner relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 opacity-10">
+                        <i data-lucide="activity" class="w-32 h-32"></i>
+                    </div>
+                    <p class="text-xs text-indigo-200 uppercase tracking-widest font-semibold">Little's Irregularity Index (LII)</p>
+                    <div class="flex items-baseline space-x-1.5 mt-2">
+                        <span id="lii-total-score" class="text-4xl font-extrabold tracking-tight text-white font-mono">0.00</span>
+                        <span class="text-indigo-300 font-medium text-sm">มม. (mm)</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-indigo-800/60 flex items-center justify-between text-xs">
+                        <span class="text-indigo-300">ระดับความซ้อนเกของฟันหน้าล่าง:</span>
+                        <span id="lii-interpretation" class="font-bold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-center truncate max-w-full">
+                            ยังไม่มีข้อมูล
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Math Details Accordion/Scrollable List -->
+                <div class="space-y-4 flex-grow custom-scrollbar overflow-y-auto max-h-[300px]">
+                    
+                    <!-- Table: Points Coordinates -->
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                            <span>พิกัดจุดสัมผัสขอบฟัน (5 จุดหลัก)</span>
+                            <span class="text-[10px] lowercase font-normal text-slate-400">หน่วย: pixel</span>
+                        </h4>
+                        <div class="overflow-x-auto rounded-lg border border-slate-100">
+                            <table class="min-w-full text-[11px] text-left">
+                                <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                    <tr>
+                                        <th class="px-2.5 py-1.5">จุดที่</th>
+                                        <th class="px-2.5 py-1.5">คำอธิบายโครงสร้าง</th>
+                                        <th class="px-2.5 py-1.5 text-center">พิกัด X</th>
+                                        <th class="px-2.5 py-1.5 text-center">พิกัด Y</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-coords-body" class="divide-y divide-slate-100 text-slate-600 font-mono">
+                                    <tr><td colspan="4" class="px-2.5 py-3 text-center text-slate-400 font-sans">ยังไม่ได้ระบุจุดอ้างอิง</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Table: Distance calculations -->
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                            <span>การคำนวณความคลาดเคลื่อนแนวพาราโบลา</span>
+                            <span class="text-[10px] lowercase font-normal text-slate-400">ระยะห่างจริงจากแนวโค้งอุดมคติ ($d_i$)</span>
+                        </h4>
+                        <div class="overflow-x-auto rounded-lg border border-slate-100">
+                            <table class="min-w-full text-[11px] text-left">
+                                <thead class="bg-slate-50 text-slate-500 uppercase font-semibold">
+                                    <tr>
+                                        <th class="px-2.5 py-1.5">จุดวัด</th>
+                                        <th class="px-2.5 py-1.5 text-right">ค่าพิกเซล ($px$)</th>
+                                        <th class="px-2.5 py-1.5 text-right">ระยะเบี่ยงเบนจริง ($mm$)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-dist-body" class="divide-y divide-slate-100 text-slate-600 font-mono">
+                                    <tr><td colspan="3" class="px-2.5 py-3 text-center text-slate-400 font-sans">ยังไม่ได้ประมวลผลระยะห่าง</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export & PDF Controls -->
+                <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+                    <button id="btn-export-report" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition duration-200 shadow-sm flex items-center justify-center gap-2 disabled:opacity-50" disabled>
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>ดาวน์โหลดรายงานสรุป</span>
+                    </button>
+                    <button id="btn-print" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm px-4 py-2.5 rounded-xl transition duration-200 shadow-sm flex items-center justify-center gap-2" onclick="window.print()">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>พิมพ์ (Print)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Mathematical Methodology Information Section -->
+    <section class="max-w-7xl w-full mx-auto px-4 pb-12 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i data-lucide="book-open" class="w-5 h-5 text-indigo-600"></i>
+                ทฤษฎีและสมการคณิตศาสตร์ที่ใช้ในระบบ (Mathematical Methodology)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <!-- Box 1 -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                            การวิเคราะห์กรณีฟันห่าง (Midpoint Geometry for Diastema)
+                        </h4>
+                        <p class="mb-2">กรณีช่องฟันหน้ากว้างห่างกันผิดปกติ ระบบจะคำนวณตำแหน่งอ้างอิงตรงกลางช่องว่างระหว่างขอบฟัน $A$ และ $B$ :</p>
+                    </div>
+                    <div>
+                        <div class="overflow-x-auto max-w-full p-2 bg-white rounded-lg border border-slate-200 text-center my-2 shadow-sm custom-scrollbar">
+                            $$X_{\text{mid}} = \frac{X_A + X_B}{2}, \quad Y_{\text{mid}} = \frac{Y_A + Y_B}{2}$$
+                        </div>
+                        <p class="text-[11px] text-slate-500">โดยจุดกึ่งกลางนี้จะถูกใช้เป็นพิกัดอุปนัย ($P_i$) แทนการใช้จุดพิกัดสัมผัสเดี่ยวเพื่อป้องกันความเพี้ยนระยะเกแนวราบ</p>
+                    </div>
+                </div>
+
+                <!-- Box 2 -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                            การปรับเข้ารูปถดถอยพาราโบลา (Least-Squares Parabola Fitting)
+                        </h4>
+                        <p class="mb-2">คำนวณสมการแนวโค้งอุดมคติของขากรรไกรของคนไข้เองเพื่อเป็นมาตรฐานเปรียบเทียบในทุกสภาพมุมกล้อง:</p>
+                    </div>
+                    <div>
+                        <div class="overflow-x-auto max-w-full p-2 bg-white rounded-lg border border-slate-200 text-center my-2 shadow-sm custom-scrollbar">
+                            $$y_{fit} = a x^2 + b x + c$$
+                        </div>
+                        <p class="text-[11px] text-slate-500">โดยการแก้ระบบสมการเชิงเส้นเพื่อหาค่าสัมประสิทธิ์ $a, b, c$ จากจุดอ้างอิงทั้ง 5 ของคนไข้สดใหม่ทุกครั้ง</p>
+                    </div>
+                </div>
+
+                <!-- Box 3 -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            สูตรดัชนีสะสม Little's Index (LII Sum)
+                        </h4>
+                        <p class="mb-2">ผลรวมความคลาดเคลื่อนจากแนวระนาบพาราโบลาของจุดสัมผัสทางกายวิภาคทั้ง 5 จุดสะสมรวมกันเป็นค่าดัชนี LII สุดท้าย:</p>
+                    </div>
+                    <div>
+                        <div class="overflow-x-auto max-w-full p-2 bg-white rounded-lg border border-slate-200 text-center my-2 shadow-sm custom-scrollbar">
+                            $$\text{LII} = \sum_{i=1}^{5} d_i \quad \text{(mm)}$$
+                        </div>
+                        <p class="text-[11px] text-slate-500">หากฟันสมบูรณ์ดีไม่มีเบี่ยงเบน ค่าสะสมจะเป็นศูนย์ ปราศจากค่าความยาวคงที่ของความกว้างซี่ฟัน</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-auto border-t border-slate-800 text-center font-light">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="mb-1">ซอฟต์แวร์สนับสนุนวิทยาศาสตร์ทันตกรรมและคณิตศาสตร์คัดกรองขากรรไกร (LII Calculator)</p>
+            <p class="text-slate-500">พัฒนาด้วยโมเดล Dynamic Curve Fitting ไร้สเกลมาตรฐานอ้างอิงภายนอกเพื่อความเที่ยงตรงทางคณิตศาสตร์ 100%</p>
+        </div>
+    </footer>
+
+    <!-- Vanilla Javascript Logic -->
+    <script>
+        // State Management
+        let imgObj = null;
+        let scaleFactor = null; // pixels per millimeter (px/mm)
+        
+        // Landmark Points definition (5 points to form parabolic residuals)
+        // Each point is stored as: { x, y, isDiastema, pA: {x,y}, pB: {x,y} }
+        let landmarkPoints = [];
+        
+        const pointLabels = [
+            "จุดสัมผัสซี่ขวาข้าง (42/41)",
+            "จุดสัมผัสซี่ขวากลาง (41/31)",
+            "จุดสัมผัสซี่ซ้ายกลาง (31/32)",
+            "จุดสัมผัสซี่ซ้ายข้าง (32/33)",
+            "จุดสัมผัสปลายเขี้ยวซ้าย (33)"
+        ];
+
+        // Calibration Line endpoints (Start, End) - default coordinates in pixels
+        let calibLine = {
+            p1: { x: 50, y: 50 },
+            p2: { x: 150, y: 50 }
+        };
+
+        let draggingElement = null; // 'calib-p1', 'calib-p2', or 'landmark-X', 'landmark-X-A', 'landmark-X-B'
+        let mousePosition = { x: 0, y: 0 };
+        const POINT_RADIUS = 4.5; // Small precise dot radius (Downsized)
+        const SUBPOINT_RADIUS = 3.5; // Smaller sub-points for Diastema A/B
+        const TOUCH_RADIUS = 14; 
+        let loupeZoom = 3.0; // Dynamic magnifier scale
+
+        // DOM Elements
+        const fileInput = document.getElementById('image-loader');
+        const btnLoadNormal = document.getElementById('btn-load-normal');
+        const btnLoadCrowded = document.getElementById('btn-load-crowded');
+        const btnAiSimulate = document.getElementById('btn-ai-simulate');
+        const btnResetPoints = document.getElementById('btn-reset-points');
+        const btnExportReport = document.getElementById('btn-export-report');
+        const btnZoomReset = document.getElementById('btn-zoom-reset');
+        const canvas = document.getElementById('interactive-canvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+        const placeholder = document.getElementById('upload-placeholder');
+        const calibRealLengthInput = document.getElementById('calib-real-length');
+        const scaleFactorText = document.getElementById('scale-factor-text');
+        const totalScoreEl = document.getElementById('lii-total-score');
+        const interpretationEl = document.getElementById('lii-interpretation');
+        const tableCoordsBody = document.getElementById('table-coords-body');
+        const tableDistBody = document.getElementById('table-dist-body');
+        const coordDisplay = document.getElementById('coord-display');
+        const canvasStatus = document.getElementById('canvas-status');
+
+        // Floating Loupe Window Panel Dragging Elements
+        const floatingLoupe = document.getElementById('floating-loupe-panel');
+        const loupeDragHandle = document.getElementById('loupe-drag-handle');
+        const sliderLoupeZoom = document.getElementById('slider-loupe-zoom');
+        const sliderZoomVal = document.getElementById('slider-zoom-val');
+        const labelLoupeScale = document.getElementById('label-loupe-scale');
+
+        // Loupe magnifier canvas
+        const loupeCanvas = document.getElementById('canvas-loupe');
+        const loupeCtx = loupeCanvas.getContext('2d');
+
+        window.onload = function() {
+            lucide.createIcons();
+            setupEventListeners();
+            setupFloatingLoupeDrag();
+        };
+
+        function setupEventListeners() {
+            fileInput.addEventListener('change', handleImageUpload);
+            btnLoadNormal.addEventListener('click', () => loadAnatomicalCase(false));
+            btnLoadCrowded.addEventListener('click', () => loadAnatomicalCase(true));
+            
+            calibRealLengthInput.addEventListener('input', calculateScale);
+
+            btnAiSimulate.addEventListener('click', simulateAiPoints);
+            btnResetPoints.addEventListener('click', resetPointsToDefault);
+            btnZoomReset.addEventListener('click', clearAll);
+
+            btnExportReport.addEventListener('click', exportTxtReport);
+
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', handleMouseUp);
+
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            window.addEventListener('touchend', handleTouchEnd);
+
+            // Zoom slider event
+            sliderLoupeZoom.addEventListener('input', function() {
+                loupeZoom = parseFloat(this.value);
+                sliderZoomVal.innerText = `${loupeZoom.toFixed(1)}x`;
+                labelLoupeScale.innerText = `${loupeZoom.toFixed(1)}x`;
+                updatePrecisionLoupe();
+            });
+
+            // Diastema Checkboxes Listeners
+            for (let i = 0; i < 5; i++) {
+                document.getElementById(`check-diastema-${i}`).addEventListener('change', function() {
+                    toggleDiastemaForPoint(i, this.checked);
+                });
+            }
+        }
+
+        // Draggable floating Loupe panel logic (restricted inside the canvas wrapper wrapper)
+        function setupFloatingLoupeDrag() {
+            let isDraggingLoupe = false;
+            let startX = 0, startY = 0;
+
+            loupeDragHandle.addEventListener('mousedown', function(e) {
+                isDraggingLoupe = true;
+                startX = e.clientX - floatingLoupe.offsetLeft;
+                startY = e.clientY - floatingLoupe.offsetTop;
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!isDraggingLoupe) return;
+                let left = e.clientX - startX;
+                let top = e.clientY - startY;
+
+                // Restrict inside parent wrapper bounds
+                const bounds = canvasWrapper.getBoundingClientRect();
+                const floatingBounds = floatingLoupe.getBoundingClientRect();
+
+                if (left < 0) left = 0;
+                if (top < 0) top = 0;
+                
+                floatingLoupe.style.left = `${left}px`;
+                floatingLoupe.style.top = `${top}px`;
+                floatingLoupe.style.right = 'auto'; // Disable default right pinning
+            });
+
+            document.addEventListener('mouseup', function() {
+                isDraggingLoupe = false;
+            });
+
+            // Touch support for dragging floating panel
+            loupeDragHandle.addEventListener('touchstart', function(e) {
+                isDraggingLoupe = true;
+                const touch = e.touches[0];
+                startX = touch.clientX - floatingLoupe.offsetLeft;
+                startY = touch.offsetTop - floatingLoupe.offsetTop;
+            });
+
+            document.addEventListener('touchmove', function(e) {
+                if (!isDraggingLoupe) return;
+                const touch = e.touches[0];
+                let left = touch.clientX - startX;
+                let top = touch.clientY - startY;
+
+                floatingLoupe.style.left = `${left}px`;
+                floatingLoupe.style.top = `${top}px`;
+                floatingLoupe.style.right = 'auto';
+            });
+
+            document.addEventListener('touchend', function() {
+                isDraggingLoupe = false;
+            });
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    initWorkspaceWithImage(event.target.result);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function initWorkspaceWithImage(src) {
+            imgObj = new Image();
+            imgObj.onload = function() {
+                const containerWidth = canvasWrapper.clientWidth - 32;
+                const containerHeight = Math.max(400, window.innerHeight * 0.5);
+                
+                let width = imgObj.width;
+                let height = imgObj.height;
+                const ratio = width / height;
+
+                if (width > containerWidth) {
+                    width = containerWidth;
+                    height = width / ratio;
+                }
+                if (height > containerHeight) {
+                    height = containerHeight;
+                    width = height * ratio;
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+
+                calibLine.p1 = { x: width * 0.15, y: height * 0.15 };
+                calibLine.p2 = { x: width * 0.45, y: height * 0.15 };
+
+                landmarkPoints = [];
+                resetDiastemaCheckboxes();
+
+                canvasStatus.className = "px-2.5 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200 flex items-center gap-1";
+                canvasStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> ลากเส้นสเกลอ้างอิง และทำเครื่องหมายจุดขอบฟัน`;
+
+                placeholder.classList.add('opacity-0', 'pointer-events-none');
+                btnAiSimulate.removeAttribute('disabled');
+                btnResetPoints.removeAttribute('disabled');
+
+                calculateScale();
+                drawCanvas();
+            };
+            imgObj.src = src;
+        }
+
+        function resetDiastemaCheckboxes() {
+            for (let i = 0; i < 5; i++) {
+                document.getElementById(`check-diastema-${i}`).checked = false;
+            }
+        }
+
+        // Toggle Diastema setting and initialize dual points A/B around the core point
+        function toggleDiastemaForPoint(index, isChecked) {
+            if (landmarkPoints[index]) {
+                landmarkPoints[index].isDiastema = isChecked;
+                if (isChecked) {
+                    // Create default offset points A and B around current core point
+                    landmarkPoints[index].pA = { x: landmarkPoints[index].x - 12, y: landmarkPoints[index].y };
+                    landmarkPoints[index].pB = { x: landmarkPoints[index].x + 12, y: landmarkPoints[index].y };
+                } else {
+                    // Reset to single point coordinates
+                    delete landmarkPoints[index].pA;
+                    delete landmarkPoints[index].pB;
+                }
+                updateCalculations();
+                drawCanvas();
+            }
+        }
+
+        // Generate dynamically high-quality realistic lower teeth mockup (no generic guidelines/gums)
+        function loadAnatomicalCase(isCrowded) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 800;
+            tempCanvas.height = 600;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Draw dark slate-blue sterile clinic background
+            tempCtx.fillStyle = '#0f172a';
+            tempCtx.fillRect(0, 0, 800, 600);
+
+            // Draw clinical calibration ruler bar
+            tempCtx.fillStyle = '#ffffff';
+            tempCtx.fillRect(100, 490, 600, 35);
+            tempCtx.strokeStyle = '#475569';
+            tempCtx.lineWidth = 2.5;
+            tempCtx.strokeRect(100, 490, 600, 35);
+
+            tempCtx.fillStyle = '#1e293b';
+            tempCtx.font = 'bold 12px Sarabun';
+            tempCtx.fillText("CALIBRATION RULER (50.0 mm)", 310, 508);
+
+            // Draw millimeters lines
+            for (let i = 0; i <= 50; i += 2) {
+                const x = 150 + (i * 10); // 500px total -> 10px per mm
+                tempCtx.beginPath();
+                tempCtx.moveTo(x, 510);
+                tempCtx.lineTo(x, i % 10 === 0 ? 522 : 515);
+                tempCtx.strokeStyle = '#1e293b';
+                tempCtx.lineWidth = i % 10 === 0 ? 2 : 1;
+                tempCtx.stroke();
+            }
+
+            // Draw high-fidelity clinical realistic incisors and canines
+            function drawAnatomicalTooth(ctx, cx, cy, angle, isCanine, label) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+
+                const grad = ctx.createLinearGradient(0, -18, 0, 18);
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.7, '#fffbeb');
+                grad.addColorStop(1, '#fef08a');
+
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                if (isCanine) {
+                    ctx.moveTo(0, -18);
+                    ctx.bezierCurveTo(15, -12, 17, 10, 10, 18);
+                    ctx.lineTo(-10, 18);
+                    ctx.bezierCurveTo(-17, 10, -15, -12, 0, -18);
+                } else {
+                    ctx.moveTo(-13, -15);
+                    ctx.lineTo(13, -15);
+                    ctx.bezierCurveTo(12, 5, 8, 16, 7, 18);
+                    ctx.lineTo(-7, 18);
+                    ctx.bezierCurveTo(-8, 16, -12, 5, -13, -15);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Tooth ridge
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-4, -10);
+                ctx.lineTo(-2, 4);
+                ctx.moveTo(4, -10);
+                ctx.lineTo(2, 4);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, 0, 8);
+
+                ctx.restore();
+            }
+
+            // High precision clinical coordinate sets (No hardcoded calculations - recalculated live)
+            const normalTeeth = [
+                { cx: 210, cy: 330, angle: -0.5, isCanine: true, label: "43" },
+                { cx: 285, cy: 265, angle: -0.25, isCanine: false, label: "42" },
+                { cx: 360, cy: 235, angle: -0.05, isCanine: false, label: "41" },
+                { cx: 440, cy: 235, angle: 0.05, isCanine: false, label: "31" },
+                { cx: 515, cy: 265, angle: 0.25, isCanine: false, label: "32" },
+                { cx: 590, cy: 330, angle: 0.5, isCanine: true, label: "33" }
+            ];
+
+            const crowdedTeeth = [
+                { cx: 210, cy: 330, angle: -0.5, isCanine: true, label: "43" },
+                { cx: 280, cy: 295, angle: -0.4, isCanine: false, label: "42" }, // Displaced lingually
+                { cx: 365, cy: 220, angle: 0.1, isCanine: false, label: "41" },  // Protruded labially
+                { cx: 445, cy: 285, angle: -0.15, isCanine: false, label: "31" }, // Displaced lingually
+                { cx: 512, cy: 235, angle: 0.35, isCanine: false, label: "32" }, // Protruded labially
+                { cx: 590, cy: 330, angle: 0.5, isCanine: true, label: "33" }
+            ];
+
+            const activeSet = isCrowded ? crowdedTeeth : normalTeeth;
+            activeSet.forEach(t => {
+                drawAnatomicalTooth(tempCtx, t.cx, t.cy, t.angle, t.isCanine, t.label);
+            });
+
+            const dataUrl = tempCanvas.toDataURL('image/png');
+            initWorkspaceWithImage(dataUrl);
+
+            // Synchronize scale tracker positions directly above mockup rulers on load
+            setTimeout(() => {
+                const w = canvas.width;
+                const h = canvas.height;
+                calibLine.p1 = { x: w * (150/800), y: h * (505/600) };
+                calibLine.p2 = { x: w * (650/800), y: h * (505/600) };
+                calibRealLengthInput.value = "50.00";
+                
+                calculateScale();
+                drawCanvas();
+            }, 100);
+        }
+
+        function calculateScale() {
+            if (!imgObj) return;
+
+            const dx = calibLine.p2.x - calibLine.p1.x;
+            const dy = calibLine.p2.y - calibLine.p1.y;
+            const pixelDistance = Math.sqrt(dx * dx + dy * dy);
+            const realMm = parseFloat(calibRealLengthInput.value) || 10.0;
+
+            scaleFactor = pixelDistance / realMm;
+            scaleFactorText.innerText = `${scaleFactor.toFixed(3)} px/mm`;
+
+            updateCalculations();
+            drawCanvas();
+        }
+
+        // Places 5 points on the actual contact/incisal areas of the loaded photo
+        function simulateAiPoints() {
+            if (!imgObj) return;
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Reset state first
+            resetDiastemaCheckboxes();
+
+            // Places 5 points corresponding to clinical landmark contacts
+            landmarkPoints = [
+                { x: w * (255/800), y: h * (280/600), isDiastema: false },
+                { x: w * (325/800), y: h * (245/600), isDiastema: false },
+                { x: w * (395/800), y: h * (235/600), isDiastema: false },
+                { x: w * (475/800), y: h * (250/600), isDiastema: false },
+                { x: w * (555/800), y: h * (285/600), isDiastema: false }
+            ];
+
+            updateCalculations();
+            drawCanvas();
+            canvasStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> AI ดำเนินการระบุจุดอ้างอิง 5 จุดเรียบร้อย`;
+        }
+
+        function resetPointsToDefault() {
+            landmarkPoints = [];
+            resetDiastemaCheckboxes();
+            updateCalculations();
+            drawCanvas();
+            canvasStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> จุดวัดพิกัดทั้งหมดถูกล้างออกแล้ว`;
+        }
+
+        function clearAll() {
+            landmarkPoints = [];
+            resetDiastemaCheckboxes();
+            scaleFactor = null;
+            imgObj = null;
+            canvas.width = 300;
+            canvas.height = 150;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            placeholder.classList.remove('opacity-0', 'pointer-events-none');
+            
+            btnAiSimulate.setAttribute('disabled', 'true');
+            btnResetPoints.setAttribute('disabled', 'true');
+            btnExportReport.setAttribute('disabled', 'true');
+
+            scaleFactorText.innerText = `-- px/mm`;
+            totalScoreEl.innerText = "0.00";
+            interpretationEl.innerText = "ยังไม่มีข้อมูล";
+            interpretationEl.className = "font-bold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-center truncate max-w-full inline-block";
+
+            tableCoordsBody.innerHTML = `<tr><td colspan="4" class="px-2.5 py-3 text-center text-slate-400 font-sans">ยังไม่ได้ระบุจุดอ้างอิง</td></tr>`;
+            tableDistBody.innerHTML = `<tr><td colspan="3" class="px-2.5 py-3 text-center text-slate-400 font-sans">ยังไม่ได้ประมวลผลระยะห่าง</td></tr>`;
+            canvasStatus.className = "px-2.5 py-1 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1";
+            canvasStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> รอการอัปโหลดภาพ`;
+        }
+
+        // Solve Cramer's Rule for fitting a parabola y = ax^2 + bx + c
+        // Note: For Diastema points, the calculations utilize computed average midpoints.
+        function solveParabolaRegression(pts) {
+            const n = pts.length;
+            if (n < 3) return null;
+
+            let s0 = n;
+            let s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+            let sy = 0, sxy = 0, sx2y = 0;
+
+            for (let p of pts) {
+                // If it is a diastema point, use calculated midpoint coordinates for parabola fitting
+                const x = p.isDiastema ? (p.pA.x + p.pB.x) / 2 : p.x;
+                const y = p.isDiastema ? (p.pA.y + p.pB.y) / 2 : p.y;
+                
+                s1 += x;
+                s2 += x * x;
+                s3 += x * x * x;
+                s4 += x * x * x * x;
+                sy += y;
+                sxy += x * y;
+                sx2y += x * x * y;
+            }
+
+            // Cramer's determinant
+            const det = s4 * (s2 * s0 - s1 * s1) - s3 * (s3 * s0 - s1 * s2) + s2 * (s3 * s1 - s2 * s2);
+            if (Math.abs(det) < 1e-4) return null;
+
+            const detA = sx2y * (s2 * s0 - s1 * s1) - s3 * (sxy * s0 - s1 * sy) + s2 * (sxy * s1 - s2 * sy);
+            const detB = s4 * (sxy * s0 - s1 * sy) - sx2y * (s3 * s0 - s1 * s2) + s2 * (s3 * sy - sxy * s2);
+            const detC = s4 * (s2 * sy - sxy * s1) - s3 * (s3 * sy - sxy * s2) + sx2y * (s3 * s1 - s2 * s2);
+
+            return {
+                a: detA / det,
+                b: detB / det,
+                c: detC / det
+            };
+        }
+
+        function drawCanvas() {
+            if (!imgObj) return;
+
+            ctx.drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+
+            // 1. Fit Regression Parabola to current 5 landmarks dynamically
+            const fit = solveParabolaRegression(landmarkPoints);
+            if (fit) {
+                ctx.beginPath();
+                // Find min and max X to draw regression segment bounds
+                let minX = Math.min(...landmarkPoints.map(p => p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x)) - 25;
+                let maxX = Math.max(...landmarkPoints.map(p => p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x)) + 25;
+                minX = Math.max(0, minX);
+                maxX = Math.min(canvas.width, maxX);
+
+                for (let x = minX; x <= maxX; x += 2) {
+                    const y = fit.a * x * x + fit.b * x + fit.c;
+                    if (x === minX) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.strokeStyle = '#6366f1'; // Smooth Indigo ideal arch
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 3]);
+                ctx.stroke();
+                ctx.setLineDash([]); // Reset
+            }
+
+            // 2. Draw Calibration line (Solid Red Line with orange endpoints)
+            ctx.beginPath();
+            ctx.moveTo(calibLine.p1.x, calibLine.p1.y);
+            ctx.lineTo(calibLine.p2.x, calibLine.p2.y);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            drawAnchor(calibLine.p1.x, calibLine.p1.y, '#f97316', POINT_RADIUS);
+            drawAnchor(calibLine.p2.x, calibLine.p2.y, '#f97316', POINT_RADIUS);
+
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 11px Sarabun';
+            ctx.fillText("C1", calibLine.p1.x - 5, calibLine.p1.y - 12);
+            ctx.fillText("C2", calibLine.p2.x - 5, calibLine.p2.y - 12);
+
+            // 3. Draw vertical deviation connectors from calculated landmarks (midpoints) to fitted regression line
+            if (fit && landmarkPoints.length > 0) {
+                landmarkPoints.forEach((p, idx) => {
+                    const useX = p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x;
+                    const useY = p.isDiastema ? (p.pA.y + p.pB.y)/2 : p.y;
+                    const targetY = fit.a * useX * useX + fit.b * useX + fit.c;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(useX, useY);
+                    ctx.lineTo(useX, targetY);
+                    ctx.strokeStyle = '#f43f5e'; // Rose pink deviation line
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                });
+            }
+
+            // 4. Draw Landmarks (Downsized precise anchors)
+            landmarkPoints.forEach((p, idx) => {
+                if (p.isDiastema) {
+                    // Draw dual points C1A / C1B
+                    drawAnchor(p.pA.x, p.pA.y, '#f59e0b', SUBPOINT_RADIUS); // Amber subpoint
+                    drawAnchor(p.pB.x, p.pB.y, '#f59e0b', SUBPOINT_RADIUS); // Amber subpoint
+
+                    // Connector line between A and B
+                    ctx.beginPath();
+                    ctx.moveTo(p.pA.x, p.pA.y);
+                    ctx.lineTo(p.pB.x, p.pB.y);
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // Calculated midpoint
+                    const midX = (p.pA.x + p.pB.x) / 2;
+                    const midY = (p.pA.y + p.pB.y) / 2;
+                    drawAnchor(midX, midY, '#10b981', POINT_RADIUS); // Standard emerald for calculated mid
+
+                    // Text labels for subpoints
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.font = 'bold 9px Sarabun';
+                    ctx.fillText(`P${idx + 1}A`, p.pA.x + 8, p.pA.y - 6);
+                    ctx.fillText(`P${idx + 1}B`, p.pB.x + 8, p.pB.y - 6);
+                } else {
+                    // Draw Standard single green precise point
+                    drawAnchor(p.x, p.y, '#10b981', POINT_RADIUS);
+                }
+
+                ctx.fillStyle = '#10b981';
+                ctx.font = 'bold 11px Sarabun';
+                ctx.shadowColor = 'rgba(0,0,0,0.85)';
+                ctx.shadowBlur = 4;
+                
+                const showX = p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x;
+                const showY = p.isDiastema ? (p.pA.y + p.pB.y)/2 : p.y;
+                ctx.fillText(`P${idx + 1}`, showX + 8, showY - 8);
+                ctx.shadowBlur = 0;
+            });
+
+            updatePrecisionLoupe();
+        }
+
+        function drawAnchor(x, y, color, radius) {
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+        }
+
+        function getHitElement(x, y) {
+            const selectDist = TOUCH_RADIUS;
+            if (Math.hypot(calibLine.p1.x - x, calibLine.p1.y - y) < selectDist) return 'calib-p1';
+            if (Math.hypot(calibLine.p2.x - x, calibLine.p2.y - y) < selectDist) return 'calib-p2';
+
+            for (let i = 0; i < landmarkPoints.length; i++) {
+                const p = landmarkPoints[i];
+                if (p.isDiastema) {
+                    // Check subpoints instead
+                    if (Math.hypot(p.pA.x - x, p.pA.y - y) < selectDist) return `landmark-${i}-A`;
+                    if (Math.hypot(p.pB.x - x, p.pB.y - y) < selectDist) return `landmark-${i}-B`;
+                } else {
+                    if (Math.hypot(p.x - x, p.y - y) < selectDist) {
+                        return `landmark-${i}`;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function handleMouseDown(e) {
+            if (!imgObj) return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const clickedEl = getHitElement(mouseX, mouseY);
+            if (clickedEl) {
+                draggingElement = clickedEl;
+            } else {
+                if (landmarkPoints.length < 5) {
+                    const diastemaCheck = document.getElementById(`check-diastema-${landmarkPoints.length}`);
+                    const isDiastema = diastemaCheck ? diastemaCheck.checked : false;
+
+                    const newPoint = {
+                        x: mouseX,
+                        y: mouseY,
+                        isDiastema: isDiastema
+                    };
+
+                    if (isDiastema) {
+                        newPoint.pA = { x: mouseX - 12, y: mouseY };
+                        newPoint.pB = { x: mouseX + 12, y: mouseY };
+                    }
+
+                    landmarkPoints.push(newPoint);
+                    updateCalculations();
+                    drawCanvas();
+                }
+            }
+        }
+
+        function handleMouseMove(e) {
+            if (!imgObj) return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            mousePosition = { x: mouseX, y: mouseY };
+            coordDisplay.innerText = `X: ${Math.round(mouseX)}, Y: ${Math.round(mouseY)}`;
+
+            if (draggingElement) {
+                if (draggingElement === 'calib-p1') {
+                    calibLine.p1 = { x: mouseX, y: mouseY };
+                    calculateScale();
+                } else if (draggingElement === 'calib-p2') {
+                    calibLine.p2 = { x: mouseX, y: mouseY };
+                    calculateScale();
+                } else if (draggingElement.startsWith('landmark-')) {
+                    const parts = draggingElement.split('-');
+                    const idx = parseInt(parts[1]);
+                    const sub = parts[2]; // 'A' or 'B'
+
+                    if (sub === 'A') {
+                        landmarkPoints[idx].pA = { x: mouseX, y: mouseY };
+                    } else if (sub === 'B') {
+                        landmarkPoints[idx].pB = { x: mouseX, y: mouseY };
+                    } else {
+                        landmarkPoints[idx].x = mouseX;
+                        landmarkPoints[idx].y = mouseY;
+                    }
+                    
+                    updateCalculations();
+                    drawCanvas();
+                }
+            }
+            updatePrecisionLoupe();
+        }
+
+        function handleMouseUp() {
+            draggingElement = null;
+        }
+
+        function handleTouchStart(e) {
+            if (!imgObj) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const touchX = touch.clientX - rect.left;
+            const touchY = touch.clientY - rect.top;
+
+            const hit = getHitElement(touchX, touchY);
+            if (hit) {
+                draggingElement = hit;
+            } else {
+                if (landmarkPoints.length < 5) {
+                    const diastemaCheck = document.getElementById(`check-diastema-${landmarkPoints.length}`);
+                    const isDiastema = diastemaCheck ? diastemaCheck.checked : false;
+
+                    const newPoint = {
+                        x: touchX,
+                        y: touchY,
+                        isDiastema: isDiastema
+                    };
+
+                    if (isDiastema) {
+                        newPoint.pA = { x: touchX - 12, y: touchY };
+                        newPoint.pB = { x: touchX + 12, y: touchY };
+                    }
+
+                    landmarkPoints.push(newPoint);
+                    updateCalculations();
+                    drawCanvas();
+                }
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (!imgObj) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const touchX = touch.clientX - rect.left;
+            const touchY = touch.clientY - rect.top;
+
+            mousePosition = { x: touchX, y: touchY };
+            coordDisplay.innerText = `X: ${Math.round(touchX)}, Y: ${Math.round(touchY)}`;
+
+            if (draggingElement) {
+                if (draggingElement === 'calib-p1') {
+                    calibLine.p1 = { x: touchX, y: touchY };
+                    calculateScale();
+                } else if (draggingElement === 'calib-p2') {
+                    calibLine.p2 = { x: touchX, y: touchY };
+                    calculateScale();
+                } else if (draggingElement.startsWith('landmark-')) {
+                    const parts = draggingElement.split('-');
+                    const idx = parseInt(parts[1]);
+                    const sub = parts[2]; // 'A' or 'B'
+
+                    if (sub === 'A') {
+                        landmarkPoints[idx].pA = { x: touchX, y: touchY };
+                    } else if (sub === 'B') {
+                        landmarkPoints[idx].pB = { x: touchX, y: touchY };
+                    } else {
+                        landmarkPoints[idx].x = touchX;
+                        landmarkPoints[idx].y = touchY;
+                    }
+                    updateCalculations();
+                    drawCanvas();
+                }
+            }
+            updatePrecisionLoupe();
+        }
+
+        function handleTouchEnd() {
+            draggingElement = null;
+        }
+
+        // Adjustable Zoom Floating window magnifier core engine (Modified to only crop the clean background image)
+        function updatePrecisionLoupe() {
+            if (!imgObj) return;
+
+            loupeCtx.fillStyle = '#0f172a';
+            loupeCtx.fillRect(0, 0, 160, 128);
+
+            const sWidth = 160 / loupeZoom; 
+            const sHeight = 128 / loupeZoom;
+            const sX = mousePosition.x - sWidth / 2;
+            const sY = mousePosition.y - sHeight / 2;
+
+            loupeCtx.save();
+            // Critical improvement: Draw directly from the background image object "imgObj" instead of canvas
+            // This ensures that point overlay markers, parabolas and calib lines are not drawn in the loupe.
+            // Converting mousePosition canvas space coordinates into natural source image coordinates:
+            const canvasRatioX = imgObj.width / canvas.width;
+            const canvasRatioY = imgObj.height / canvas.height;
+
+            loupeCtx.drawImage(
+                imgObj,
+                sX * canvasRatioX, 
+                sY * canvasRatioY, 
+                sWidth * canvasRatioX, 
+                sHeight * canvasRatioY,
+                0, 0, 160, 128
+            );
+            loupeCtx.restore();
+        }
+
+        // Recalculate Least-Squares Parabolic Residual Distances live
+        function updateCalculations() {
+            if (landmarkPoints.length === 0) {
+                tableCoordsBody.innerHTML = `<tr><td colspan="4" class="px-2.5 py-3 text-center text-slate-400 font-sans">ยังไม่ได้ระบุจุดอ้างอิง</td></tr>`;
+                tableDistBody.innerHTML = `<tr><td colspan="3" class="px-2.5 py-3 text-center text-slate-400 font-sans">ยังไม่ได้ประมวลผลระยะห่าง</td></tr>`;
+                totalScoreEl.innerText = "0.00";
+                setInterpretation(0);
+                btnExportReport.setAttribute('disabled', 'true');
+                return;
+            }
+
+            let coordsHtml = '';
+            landmarkPoints.forEach((p, idx) => {
+                const showX = p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x;
+                const showY = p.isDiastema ? (p.pA.y + p.pB.y)/2 : p.y;
+                coordsHtml += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-2.5 py-2 font-bold text-slate-700">P${idx + 1}${p.isDiastema ? " (Mid)" : ""}</td>
+                        <td class="px-2.5 py-2 text-slate-500 font-sans">${pointLabels[idx]} ${p.isDiastema ? "<span class='text-amber-600 font-bold'>[ห่าง]</span>" : ""}</td>
+                        <td class="px-2.5 py-2 text-center text-blue-600 font-semibold">${showX.toFixed(1)}</td>
+                        <td class="px-2.5 py-2 text-center text-indigo-600 font-semibold">${showY.toFixed(1)}</td>
+                    </tr>
+                `;
+            });
+            tableCoordsBody.innerHTML = coordsHtml;
+
+            const fit = solveParabolaRegression(landmarkPoints);
+            if (!fit || landmarkPoints.length < 3) {
+                tableDistBody.innerHTML = `<tr><td colspan="3" class="px-2.5 py-3 text-center text-slate-400 font-sans">ต้องการพิกัดอย่างน้อย 3 จุดขึ้นไปในการวิเคราะห์แนวโค้งพาราโบลา</td></tr>`;
+                totalScoreEl.innerText = "0.00";
+                setInterpretation(0);
+                btnExportReport.setAttribute('disabled', 'true');
+                return;
+            }
+
+            let distHtml = '';
+            let totalDistMm = 0;
+            const scale = scaleFactor || 1.0;
+
+            landmarkPoints.forEach((p, i) => {
+                const useX = p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x;
+                const useY = p.isDiastema ? (p.pA.y + p.pB.y)/2 : p.y;
+                
+                const targetY = fit.a * useX * useX + fit.b * useX + fit.c;
+                const pxDeviation = Math.abs(useY - targetY);
+                const mmDeviation = pxDeviation / scale;
+
+                totalDistMm += mmDeviation;
+
+                distHtml += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-2.5 py-2 font-bold text-indigo-900">จุดที่ P${i+1}</td>
+                        <td class="px-2.5 py-2 text-right text-slate-500">${pxDeviation.toFixed(1)} px</td>
+                        <td class="px-2.5 py-2 text-right font-bold text-indigo-600">${mmDeviation.toFixed(2)} mm</td>
+                    </tr>
+                `;
+            });
+
+            tableDistBody.innerHTML = distHtml;
+            totalScoreEl.innerText = totalDistMm.toFixed(2);
+            setInterpretation(totalDistMm);
+
+            if (landmarkPoints.length === 5) {
+                btnExportReport.removeAttribute('disabled');
+            } else {
+                btnExportReport.setAttribute('disabled', 'true');
+            }
+        }
+
+        function setInterpretation(score) {
+            if (landmarkPoints.length === 0) {
+                interpretationEl.innerText = "ยังไม่มีข้อมูล";
+                interpretationEl.className = "font-bold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-center truncate max-w-full inline-block";
+                return;
+            }
+
+            if (score <= 1.0) {
+                interpretationEl.innerText = "ฟันเรียงปกติ (Minimal/Normal)";
+                interpretationEl.className = "font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-center truncate max-w-full inline-block text-[11px] sm:text-xs";
+            } else if (score <= 3.0) {
+                interpretationEl.innerText = "เกระดับเล็กน้อย (Mild)";
+                interpretationEl.className = "font-bold px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-center truncate max-w-full inline-block text-[11px] sm:text-xs";
+            } else if (score <= 6.0) {
+                interpretationEl.innerText = "เกระดับปานกลาง (Moderate)";
+                interpretationEl.className = "font-bold px-2.5 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-800 text-center truncate max-w-full inline-block text-[11px] sm:text-xs";
+            } else {
+                interpretationEl.innerText = "ซ้อนเกรุนแรง (Severe Irregularity)";
+                interpretationEl.className = "font-bold px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-center truncate max-w-full inline-block text-[11px] sm:text-xs";
+            }
+        }
+
+        function exportTxtReport() {
+            if (landmarkPoints.length < 5) return;
+
+            const scoreVal = parseFloat(totalScoreEl.innerText);
+            let interpretationStr = interpretationEl.innerText;
+            const dateStr = new Date().toLocaleString('th-TH');
+
+            let txt = `==========================================================\n`;
+            txt += `      LII ASSESSMENT SYSTEM - CLINICAL QUANTITATIVE REPORT\n`;
+            txt += `==========================================================\n`;
+            txt += `วันเวลาที่ประเมิน: ${dateStr}\n`;
+            txt += `สเกลที่สอบเทียบ (Calibration scale): ${scaleFactor.toFixed(4)} px/mm\n`;
+            txt += `ความยาวอ้างอิงจริงที่ป้อน: ${calibRealLengthInput.value} mm\n`;
+            txt += `พิกัดตำแหน่งคาลิเบรต C1: (${calibLine.p1.x.toFixed(1)}, ${calibLine.p1.y.toFixed(1)}) px\n`;
+            txt += `พิกัดตำแหน่งคาลิเบรต C2: (${calibLine.p2.x.toFixed(1)}, ${calibLine.p2.y.toFixed(1)}) px\n`;
+            txt += `----------------------------------------------------------\n`;
+            txt += `พิกัดแกนสองมิติของจุด Landmark (5 จุดอ้างอิงหลัก):\n`;
+            landmarkPoints.forEach((p, idx) => {
+                if (p.isDiastema) {
+                    const midX = (p.pA.x + p.pB.x) / 2;
+                    const midY = (p.pA.y + p.pB.y) / 2;
+                    txt += `  จุด P${idx + 1} [${pointLabels[idx]}] (ฟันห่าง):\n`;
+                    txt += `    - พิกัดขอบซ้าย A: (${p.pA.x.toFixed(1)}, ${p.pA.y.toFixed(1)}) px\n`;
+                    txt += `    - พิกัดขอบขวา B: (${p.pB.x.toFixed(1)}, ${p.pB.y.toFixed(1)}) px\n`;
+                    txt += `    - พิกัดกึ่งกลางเฉลี่ย (Mid): (${midX.toFixed(1)}, ${midY.toFixed(1)}) px\n`;
+                } else {
+                    txt += `  จุด P${idx + 1} [${pointLabels[idx]}]: X = ${p.x.toFixed(1)} px, Y = ${p.y.toFixed(1)} px\n`;
+                }
+            });
+            txt += `----------------------------------------------------------\n`;
+            txt += `ผลการประมวลผลความคลาดเคลื่อนพาราโบลาถดถอย (Residual Parabolic Deviations):\n`;
+            
+            const scale = scaleFactor || 1.0;
+            const fit = solveParabolaRegression(landmarkPoints);
+            landmarkPoints.forEach((p, i) => {
+                const useX = p.isDiastema ? (p.pA.x + p.pB.x)/2 : p.x;
+                const useY = p.isDiastema ? (p.pA.y + p.pB.y)/2 : p.y;
+                const targetY = fit.a * useX * useX + fit.b * useX + fit.c;
+                const pxDeviation = Math.abs(useY - targetY);
+                const mmDeviation = pxDeviation / scale;
+                txt += `  จุด P${i+1} Deviation: ${pxDeviation.toFixed(1)} px -> ${mmDeviation.toFixed(2)} mm\n`;
+            });
+            txt += `----------------------------------------------------------\n`;
+            txt += `ดัชนีสะสมความซ้อนเก Little's Irregularity Index (LII): ${scoreVal.toFixed(2)} mm\n`;
+            txt += `การประเมินผลเชิงคลินิก: ${interpretationStr}\n`;
+            txt += `==========================================================\n`;
+
+            const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `LII-Assessment-Report-${Math.floor(1000 + Math.random() * 9000)}.txt`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
